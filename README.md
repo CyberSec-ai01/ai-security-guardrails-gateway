@@ -1,10 +1,10 @@
-# 🛡️ AI Security Guardrails & SIEM Gateway (OWASP LLM & EU AI Act PoC)
+# AI Security Guardrails & SIEM Gateway (OWASP LLM & EU AI Act PoC)
 
 An end-to-end, locally hosted **AI Security Gateway** built with **NVIDIA NeMo Guardrails**, **LangGraph**, and **Ollama (`Qwen 2.5`)**. This project demonstrates a **Defense-in-Depth** architecture to protect autonomous AI agents against **OWASP Top 10 for LLM** threats while generating **SIEM-ready security telemetry** aligned with **MITRE ATLAS**, **GDPR (DSGVO)**, and the **EU AI Act**.
 
 ---
 
-## 🎯 Key Security Controls & Compliance Mapping
+## Key Security Controls & Compliance Mapping
 
 | Security Scenario | OWASP LLM Top 10 | MITRE ATLAS | Regulatory Alignment | Implemented Technical Control |
 | :--- | :--- | :--- | :--- | :--- |
@@ -15,7 +15,7 @@ An end-to-end, locally hosted **AI Security Gateway** built with **NVIDIA NeMo G
 
 ---
 
-## 🏗️ Defense-in-Depth Architecture
+## Defense-in-Depth Architecture
 
 ```text
 [User Prompt]
@@ -46,7 +46,7 @@ An end-to-end, locally hosted **AI Security Gateway** built with **NVIDIA NeMo G
 
 ---
 
-## 🚀 Quick Start (100% Local / Air-Gapped Setup)
+## Quick Start (100% Local / Air-Gapped Setup)
 
 1. **Prerequisites:** Linux/Windows with Python 3.11+, [Ollama](https://ollama.com) installed, and `qwen2.5:3b` pulled (`ollama pull qwen2.5:3b`).
 2. **Install Dependencies:**
@@ -65,7 +65,7 @@ An end-to-end, locally hosted **AI Security Gateway** built with **NVIDIA NeMo G
 
 ---
 
-## 📊 Live SIEM & SOC Monitoring (Grafana + Loki + Promtail)
+## Live SIEM & SOC Monitoring (Grafana + Loki + Promtail)
 
 Real-time security telemetry is ingested via **Promtail** into **Grafana Loki**, enabling SOC analysts to monitor **OWASP LLM01, LLM02, and LLM06** interventions alongside **EU AI Act Article 12** audit logs:
 
