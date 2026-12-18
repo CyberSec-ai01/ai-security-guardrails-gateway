@@ -21,7 +21,7 @@ with gr.Blocks(title="AI Security Gateway - Live Interactive Demo") as demo:
     
     user_id_box = gr.Textbox(
         label="Simulated User / Session ID (Logged to SIEM Telemetry)",
-        value="demo_analyst_kassel_01"
+        value="demo_analyst_01"
     )
     chatbot_ui = gr.Chatbot(
         label="Protected AI Assistant Conversation",
