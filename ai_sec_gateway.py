@@ -46,6 +46,8 @@ def log_security_event(
 
     events.append(event)
     LOG_FILE.write_text(json.dumps(events, indent=2, ensure_ascii=False), encoding="utf-8")
+    with open("security_events.ndjson", "a", encoding="utf-8") as f:
+        f.write(json.dumps(event, ensure_ascii=False) + "\n")
     print(f"  [SIEM ALERT LOGGED] -> {owasp_code} ({mitre_atlas_id}) | Severity: {severity} | Action: {action_taken}")
 
 # 2. LangGraph Araçları (Tools) - Tool-Level Execution Guardrail Dahil

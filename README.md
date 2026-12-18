@@ -62,3 +62,11 @@ An end-to-end, locally hosted **AI Security Gateway** built with **NVIDIA NeMo G
    ```bash
    cat security_events.json
    ```
+
+---
+
+## 📊 Live SIEM & SOC Monitoring (Grafana + Loki + Promtail)
+
+Real-time security telemetry is ingested via **Promtail** into **Grafana Loki**, enabling SOC analysts to monitor **OWASP LLM01, LLM02, and LLM06** interventions alongside **EU AI Act Article 12** audit logs:
+
+![AI Security SOC Dashboard](docs/soc-dashboard.png)
