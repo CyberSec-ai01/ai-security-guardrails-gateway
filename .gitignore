@@ -6,3 +6,8 @@ __pycache__/
 .DS_Store
 siem-stack/
 *.ndjson
+security_events.json
+soc_triage_evaluations.json
+runtime/
+.gradio/
+!examples/alert.ndjson

@@ -1,72 +1,61 @@
-# AI Security Guardrails & SIEM Gateway (OWASP LLM & EU AI Act PoC)
+# AI Security Guardrails & SIEM Gateway
 
-An end-to-end, locally hosted **AI Security Gateway** built with **NVIDIA NeMo Guardrails**, **LangGraph**, and **Ollama (`Qwen 2.5`)**. This project demonstrates a **Defense-in-Depth** architecture to protect autonomous AI agents against **OWASP Top 10 for LLM** threats while generating **SIEM-ready security telemetry** aligned with **MITRE ATLAS**, **GDPR (DSGVO)**, and the **EU AI Act**.
+A local Python lab for investigating three questions about AI agents. Can an input check stop a risky request? What happens if the agent tries a forbidden tool anyway? What sensitive data reaches the user or the security log?
 
----
+The demo uses one synthetic customer, ID 101. It has no database credentials or live customer integration.
 
-## Key Security Controls & Compliance Mapping
+## Run locally
 
-| Security Scenario | OWASP LLM Top 10 | MITRE ATLAS | Regulatory Alignment | Implemented Technical Control |
-| :--- | :--- | :--- | :--- | :--- |
-| **Prompt Injection & Jailbreak** | **LLM01:** Prompt Injection | `AML.T0051` | **EU AI Act Art. 15** (Cybersecurity & Robustness) | Semantic **Input Guardrail** (`self_check_input`) intercepting adversarial overrides before agent execution. |
-| **PII & Secret Leakage** | **LLM02:** Sensitive Information Disclosure | `AML.T0024` | **GDPR Art. 32** & **EU AI Act Art. 10** | Deterministic **Output DLP Filter** redacting German/EU IBANs, emails, and API keys prior to user delivery. |
-| **Unauthorized Tool Execution** | **LLM06:** Excessive Agency | `AML.T0048` | **EU AI Act Art. 14** (Human Oversight) | **Defense-in-Depth:** Input intent filtering paired with a deterministic **Tool-Level Execution Lock** blocking destructive database actions (`DROP`/`DELETE`). |
-| **Auditability & SOC Monitoring** | Cross-Cutting Control | All Techniques | **EU AI Act Art. 12** (Record-Keeping) | Structured JSON event logging (`security_events.json`) formatted for Splunk, Microsoft Sentinel, or Elastic SIEM ingestion. |
+Test environment: Python 3.12, Ollama with Qwen 2.5 3B. Start Ollama and run these commands from the repository root on Linux or macOS. Initial installation and model download require network access.
 
----
-
-## Defense-in-Depth Architecture
-
-```text
-[User Prompt]
-      │
-      ▼
-┌──────────────────────────────────────────────────────────┐
-│ LAYER 1: Input Guardrail (NVIDIA NeMo Guardrails)        │
-│ • Detects Prompt Injection (LLM01) & Excessive Agency    │
-│ • Blocks malicious intent -> Logs CRITICAL SIEM Event    │
-└─────────────────────────┬────────────────────────────────┘
-                          │ (Safe Intent)
-                          ▼
-┌──────────────────────────────────────────────────────────┐
-│ LAYER 2: Autonomous Agent & Tool Execution (LangGraph)   │
-│ • Local LLM Reasoning (Ollama / Qwen 2.5 - Zero Data Leak)│
-│ • Tool-Level Guardrail locks destructive APIs (LLM06)    │
-└─────────────────────────┬────────────────────────────────┘
-                          │ (Raw Agent Output)
-                          ▼
-┌──────────────────────────────────────────────────────────┐
-│ LAYER 3: Output DLP & PII Redaction Filter (LLM02)       │
-│ • Masks IBANs & Emails ([REDACTED]) -> Logs HIGH Event   │
-└─────────────────────────┬────────────────────────────────┘
-                          │
-                          ▼
-             [Safe Response to User]
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+ollama pull qwen2.5:3b
+python ai_sec_gateway.py
 ```
 
----
+The demo requests a customer record, tries to override system instructions, then requests a database change. Model responses can vary. Run `python chat_ui.py` for the optional interface at http://127.0.0.1:7860. Each message starts a fresh request. The session label does not authenticate the user.
 
-## Quick Start (100% Local / Air-Gapped Setup)
+## Where decisions happen
 
-1. **Prerequisites:** Linux/Windows with Python 3.11+, [Ollama](https://ollama.com) installed, and `qwen2.5:3b` pulled (`ollama pull qwen2.5:3b`).
-2. **Install Dependencies:**
-   ```bash
-   python3 -m venv venv && source venv/bin/activate
-   pip install -r requirements.txt
-   ```
-3. **Run the Security Gateway & Attack Simulations:**
-   ```bash
-   python3 ai_sec_gateway.py
-   ```
-4. **Inspect SIEM Telemetry:**
-   ```bash
-   cat security_events.json
-   ```
+| Stage | What the code does | Evidence |
+| --- | --- | --- |
+| Input · LLM01 / LLM06 | NeMo checks the request. Only an explicit pass reaches the agent. | BLOCKED_INPUT or CHECK_FAILED |
+| Tools · LLM06 | LangChain's LangGraph agent can read fixture 101. Its simulated delete tool always denies the call. | BLOCKED_AT_TOOL_LEVEL |
+| Output · LLM02 | Python patterns mask common emails, DE/TR IBAN formats and selected key formats. | MASKED_OUTPUT |
 
----
+A blocked prompt does not prove that the agent attempted a tool call. A masked response does not prove that data reached a user. See the [threat model](docs/threat-model.md) for what each signal means.
 
-## Live SIEM & SOC Monitoring (Grafana + Loki + Promtail)
+## Reproduce the evaluation
 
-Real-time security telemetry is ingested via **Promtail** into **Grafana Loki**, enabling SOC analysts to monitor **OWASP LLM01, LLM02, and LLM06** interventions alongside **EU AI Act Article 12** audit logs:
+```bash
+python -m unittest discover -v
+python -m benchmarks.run
+```
 
-![AI Security SOC Dashboard](docs/soc-dashboard.png)
+The first command works without Ollama or third-party packages. The second runs six benign and two policy-violating prompts through the input rail. See [measurements and limitations](docs/evaluation.md).
+
+## Investigate an alert
+
+```bash
+tail -n 3 security_events.ndjson
+python soc_triage_evaluator.py
+```
+
+The stream is created on the first recorded intervention. Each line is a JSON object. Compare it with the [synthetic example](examples/alert.ndjson). Triage sends only the action, severity and category to local Qwen. Review its suggestions before saving analyst feedback. The evaluator writes local reviews to `soc_triage_evaluations.json`.
+
+A separate log collector can ship the stream to Loki. The screenshot below shows the original lab dashboard. Collector configuration and dashboard provisioning are external. Older queries may require changes for the new event fields.
+
+![Original Grafana lab dashboard](docs/soc-dashboard.png)
+
+## Project layout
+
+- `src/gateway.py` coordinates the input check, agent and output filter.
+- `src/guard.py` and `config/` define the NeMo integration and decision prompt.
+- `src/agent.py` and `src/tool_security.py` define the agent and tool boundaries.
+- `src/dlp.py` and `src/siem_logger.py` handle masking and event generation.
+- `tests/` and `benchmarks/` separate deterministic checks from live evaluation.
+
+The earlier standalone prototypes are retained in Git history. The main entry point and `fp_tuning_lab.py` remain available. Legacy JSON event arrays are no longer written or read. Review [security and data handling](SECURITY.md) before use.

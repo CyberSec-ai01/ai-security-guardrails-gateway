@@ -1,5 +1,7 @@
-langchain
-langgraph
-langchain-core
-langchain-ollama
-nemoguardrails
+langchain==1.7.0
+langchain-core==1.9.5
+langgraph==1.3.4
+langchain-ollama==1.2.0
+nemoguardrails==0.25.0
+gradio==6.34.0
+langchain-openai==1.8.10
